@@ -6,15 +6,19 @@ rest.
 
 ## [3.0.8] - 2026-11-29
 
-Adds macOS packages.
+Adds macOS packages, and Linux packages without FFTW.
 
 ### Added
 
 - **Binary wheels on PyPI for Apple Silicon Macs**, macOS 11 and later.
   das2C and OpenSSL 3.5.9 are linked into the extension.  Built without
-  FFTW using cibuildwheel
+  FFTW, using cibuildwheel.
 
-- A macOS section in `THIRD-PARTY.txt`.
+- **Linux wheels without FFTW.**  Uses NumPy to avoid FFTW license entanglements.
+  Provides the license texts of OpenSSL and Expat, and the extension is
+  compiled with `-O2`.
+
+- `THIRD-PARTY.txt` covers Linux, Windows and macOS.
 
 - `Node.label`, the short text to show a person for a catalog node.
 
@@ -32,7 +36,7 @@ Adds macOS packages.
 
 ### Fixed
 
-- `das3.pycdf` now works Apple Silicon.
+- `das3.pycdf` now works on Apple Silicon.
 
 - Example 4's Y-axis values no longer overlap.
 

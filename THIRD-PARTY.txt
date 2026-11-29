@@ -5,7 +5,8 @@ das3py itself is under the MIT license, see LICENSE.  The packages on PyPI
 (wheels) are compiled, and they also contain code from the projects below.
 Where a license file is named, it is in the LICENSES directory next to this
 file.  After "pip install das3py" both are in site-packages, in the
-das3py-<version>.dist-info/licenses directory.
+das3py-<version>.dist-info/licenses directory (for Python 2.7, in the
+dist-info directory itself).
 
 
 In every wheel
@@ -34,38 +35,32 @@ The das3/pycdf directory of the package holds the NASA CDF library itself
 (dllcdf.dll on Windows, libcdf.so on Linux, libcdf.dylib on macOS),
 https://cdf.gsfc.nasa.gov, under the terms in LICENSES/cdf.txt.
 
+Every wheel also contains OpenSSL:
 
-Windows wheels
---------------
+  OpenSSL      https://www.openssl.org        LICENSES/openssl.txt
+
+On Windows and macOS it is linked into _das3.  On Linux it is the copy
+from AlmaLinux 8, the system the wheels are built on, in the das3py.libs
+directory beside das3.
+
+
+Depending on the system
+-----------------------
+
+  Expat        https://libexpat.github.io     LICENSES/expat.txt
+               Linked into _das3 on Linux and Windows.  macOS has its own.
+
+  zlib         https://zlib.net               LICENSES/zlib.txt
+               Linked into _das3 on Windows.  Linux and macOS have their own.
+
+  PThreads4W   https://sourceforge.net/projects/pthreads4w/
+                                              LICENSES/pthreads.txt
+               Linked into _das3 on Windows.
 
 On Windows das2C also includes:
 
   dirent.h for Visual Studio by Toni Ronkko   LICENSES/dirent.txt
   wcwidth() by Markus Kuhn                    LICENSES/wcwidth.txt
 
-and _das3 has these linked in statically:
-
-  OpenSSL      https://www.openssl.org        LICENSES/openssl.txt
-  Expat        https://libexpat.github.io     LICENSES/expat.txt
-  zlib         https://zlib.net               LICENSES/zlib.txt
-  PThreads4W   https://sourceforge.net/projects/pthreads4w/
-                                              LICENSES/pthreads.txt
-
-These are unchanged from the sources at the sites above.
-
-The Windows wheels do not contain FFTW.  das2C is built for them without
-its Fourier transform code, and das3.PSD is computed with NumPy.
-
-
-macOS wheels
-------------
-
-On macOS _das3 has OpenSSL linked in statically:
-
-  OpenSSL      https://www.openssl.org        LICENSES/openssl.txt
-
-It is unchanged from the source at the site above.  Expat and zlib are
-the ones that come with macOS and are not in the wheel.
-
-The macOS wheels do not contain FFTW either; das3.PSD is computed with
-NumPy, as on Windows.
+All of these are unchanged from the sources at the sites above, apart from
+Red Hat's fixes to the OpenSSL in the Linux wheels.

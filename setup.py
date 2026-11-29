@@ -295,6 +295,16 @@ else:
 	lExObjs = ['%s/libdas3.a'%sCLibDir]
 	lLinkArgs = []
 
+	# DAS_BUNDLED_LICENSES, a directory of license texts (*.txt) for libraries
+	# the wheel will contain that this file doesn't link itself: auditwheel
+	# copies libssl and libcrypto into the manylinux wheels.  The manylinux
+	# builds set it, see buildfiles/cibw_before_all.sh.
+	sBundLic = os.getenv("DAS_BUNDLED_LICENSES")
+	if sBundLic:
+		for s in sorted(os.listdir(sBundLic)):
+			if s.endswith('.txt'):
+				lLicSrc.append( (pjoin(sBundLic, s), s) )
+
 	# DAS_EXPAT_LIB, the path of a libexpat.a built with -fPIC, links expat
 	# into the extension.  The manylinux wheels need this: auditwheel counts
 	# libexpat.so.1 as a system library and won't bundle it, but slim and
@@ -321,7 +331,7 @@ else:
 		,define_macros=lDefs
 		,library_dirs=lLibDirs
 		,libraries=lLibs
-		,extra_compile_args=['-std=c99', '-ggdb', '-O0']
+		,extra_compile_args=['-std=c99', '-O2']
 		,extra_objects=lExObjs
 		,extra_link_args=lLinkArgs
 	)
@@ -392,11 +402,16 @@ if sys.version_info[0] < 3:
 			"Repository": "https://github.com/das-developers/das3py",
 			"Changelog": "https://github.com/das-developers/das3py/blob/main/CHANGELOG.md",
 		},
+		# The license texts gathered above.  setuptools 44 takes a
+		# license_files keyword but wheel 0.37 ignores it, and reads this
+		# option instead: one string of glob patterns.  The files land
+		# directly in dist-info, not in dist-info/licenses.  setuptools
+		# warns that it can't find a file of that whole name; harmless.
+		options={'metadata': {'license_files': ' '.join(lLicFiles)}},
 	)
 else:
-	# The license texts gathered above.  Python 3 only: setuptools 44 doesn't
-	# know this keyword, so the 2.7 wheel carries das3py's LICENSE alone.
-	# pyproject.toml leaves license-files out so that this list is used.
+	# The license texts gathered above.  pyproject.toml leaves license-files
+	# out so that this list is used.
 	dPy2Meta = dict(license_files=lLicFiles)
 
 setup(

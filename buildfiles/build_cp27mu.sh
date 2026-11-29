@@ -44,7 +44,10 @@ BPY=$WORK/bld/bin/python
 # Build isolation takes setuptools and numpy from pyproject.toml's
 # build-system table; on 2.7 that resolves to setuptools 44 and numpy
 # 1.16.6, the last releases for it.
+# Same environment as [tool.cibuildwheel.linux] in pyproject.toml
 export DAS_EXPAT_LIB=/usr/local/lib/libexpat.a
+export DAS_DFT=no
+export DAS_BUNDLED_LICENSES=/usr/local/share/das3py-licenses
 "$BPY" -m pip wheel --no-python-version-warning --no-deps -w "$WORK/dist" "$PROJ"
 
 auditwheel repair -w "$OUT" "$WORK"/dist/das3py-*-cp27-cp27mu-linux_x86_64.whl

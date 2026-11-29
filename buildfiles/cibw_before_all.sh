@@ -1,7 +1,9 @@
 #!/bin/bash
 # cibuildwheel before-all for the manylinux images: runs once per container,
-# before any python version is built.  Leaves a static expat in /usr/local
-# and das2C built in deps/das2C/build. where setup.py looks for it.
+# before any python version is built.  Leaves a static expat in /usr/local,
+# das2C built in deps/das2C/build. where setup.py looks for it, and in
+# $LIC_DIR the license texts of the libraries the wheel will contain besides
+# das2C's own (setup.py takes them from DAS_BUNDLED_LICENSES).
 #
 # das2C does not depend on the python version, so building it here, once,
 # serves every wheel built in this container.
@@ -12,6 +14,10 @@
 #              The department mirror has the same file:
 #              https://space.physics.uiowa.edu/spdr/packages/source/expat-2.11.0.tar.gz
 #
+#   LIC_DIR    where to put the license texts, default
+#              /usr/local/share/das3py-licenses.  pyproject.toml and
+#              build_cp27mu.sh give setup.py the same directory.
+#
 # The sha256 below is checked whichever URL is used.
 set -e -x -o pipefail
 
@@ -19,6 +25,8 @@ EXPAT_VER=2.11.0
 EXPAT_SHA256=b3e3fcbb629e4d357a9cc0af5b146b85959bcf1cefe87e529d2c0a9234be737f
 EXPAT_DIST=expat-$EXPAT_VER
 EXPAT_URL=${EXPAT_URL:-https://github.com/libexpat/libexpat/releases/download/R_${EXPAT_VER//./_}/$EXPAT_DIST.tar.gz}
+
+LIC_DIR=${LIC_DIR:-/usr/local/share/das3py-licenses}
 
 TOP=$(cd "$(dirname "$0")/.." && pwd)
 
@@ -34,7 +42,18 @@ gcc --version | head -1
 # /usr/local/include and the only libexpat to link is the static one, so a
 # build that strays to the system expat fails instead of quietly linking
 # the shared library auditwheel won't bundle.
-dnf install -y fftw-devel openssl-devel zlib-devel
+#
+# No fftw-devel either: das2C is built with DFT=no below, so nothing under
+# the GPL goes into the wheels.  3.0.6 had FFTW in its Linux wheels.
+dnf install -y openssl-devel zlib-devel
+
+# OpenSSL is the system's, linked as a shared library.  auditwheel copies
+# libssl and libcrypto into the wheel (das3py.libs/), since they are not
+# on the manylinux list of libraries every system has, so the wheel has to
+# carry their license.  zlib is on that list and stays out.
+mkdir -p "$LIC_DIR"
+SSL_LIC=$(rpm -ql openssl-libs | grep -m1 '/licenses/.*LICENSE')
+cp "$SSL_LIC" "$LIC_DIR/openssl.txt"
 
 # Expat: static only, -fPIC because it ends up inside the extension module.
 # xmlwf, docs, examples and tests are not needed and xmlwf's docs want
@@ -51,9 +70,12 @@ tar -xzf "$WORK/$EXPAT_DIST.tar.gz" -C "$WORK"
 	make
 	make install
 )
+# Linked statically into _das3, so its license goes in the wheel too
+cp "$WORK/$EXPAT_DIST/COPYING" "$LIC_DIR/expat.txt"
 rm -rf "$WORK"
 
-# das2C.  distclean first: a local cibuildwheel run copies the working tree
+# das2C, without its FFTW code (DFT=no); setup.py is given DAS_DFT=no to
+# match.  distclean first: a local cibuildwheel run copies the working tree
 # into the container, and objects or a CDF build left there by a host build
 # are linked against the host's C library.  The CDF sources are fetched
 # again from spdf.gsfc.nasa.gov as a result.
@@ -65,7 +87,7 @@ rm -rf "$WORK"
 unset N_ARCH
 export LIBRARY_PATH=/usr/local/lib
 make -C "$TOP/deps/das2C" distclean
-make -C "$TOP/deps/das2C" SPICE=no CDF=yes
+make -C "$TOP/deps/das2C" SPICE=no CDF=yes DFT=no
 
 # setuptools' build cache, for the same reason as the distclean
 rm -rf "$TOP/build"

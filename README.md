@@ -28,6 +28,9 @@ The PyPI packages are pre-built for:
 * **Windows** on 64-bit x86, for Python 3.9 through 3.13.  Nothing else
   has to be installed.
 
+* **macOS** on Apple Silicon (M1 and later), macOS 11 or newer, for
+  Python 3.9 through 3.15.  There is no package for Intel Macs.
+
 If pip is older than 20.3, upgrade it first:
 
 ```bash
@@ -35,8 +38,8 @@ python -m pip install -U pip
 ```
 
 On other Linux systems, build from source as described in *Building and
-Installing from Source on Linux* below.  For macOS, see *Windows and
-macOS*.
+Installing from Source on Linux* below.  For other systems, see *Windows
+and macOS*.
 
 To check the install, run one of the examples.  It needs matplotlib and
 an internet connection:
@@ -303,8 +306,11 @@ The Windows PyPI packages are built with `buildfiles\win_wheels.bat`.  It
 uses Visual Studio, vcpkg and das2C's nmake makefile, and the comments at
 the top of the file list what it needs.
 
-das3py has been built on macOS before, and `setup.py` has a branch for
-it, but this release has not been tested there.  If you need it on macOS,
+The macOS PyPI packages are built with cibuildwheel on an Apple Silicon
+Mac, from python.org Pythons.  The `[tool.cibuildwheel.macos]` table in
+`pyproject.toml` has the settings.
+
+If you need das3py on an Intel Mac, or on a system not listed above,
 please ask on the issue tracker.
 
 ## Licenses
