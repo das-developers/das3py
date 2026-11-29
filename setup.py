@@ -82,13 +82,13 @@ lDefs = [('NPY_TARGET_VERSION', 'NPY_1_19_API_VERSION')]
 # das3/dft.py, and FFTW stays out of the wheel.  FFTW is under the GPL, and
 # a wheel that contains it is distributed under the GPL's terms.
 #
-# The default is no for the static Windows build, which is where the PyPI
-# packages for Windows come from, and yes everywhere else.
+# The default is no for the static Windows and macOS builds, which is where
+# the PyPI packages for those come from, and yes everywhere else.
 sDft = os.getenv("DAS_DFT")
 if sDft:
 	bDft = (sDft.lower() == 'yes')
 else:
-	bDft = not (sys.platform == 'win32' and bLinkStatic)
+	bDft = not (sys.platform in ('win32', 'darwin') and bLinkStatic)
 print('(setup.py) DAS_DFT = %s'%('yes' if bDft else 'no'))
 if not bDft:
 	lDefs.append( ('DAS_NO_DFT', None) )
@@ -231,23 +231,46 @@ elif sys.platform == 'darwin':
 	#	)
 	#)
 
-	if bLinkStatic: 
-		# Try to find homebrew openssl
-		sBrewDir=None
-		for sDir in ("/opt/homebrew","/usr/local"):
-			if os.path.isdir(pjoin(sDir, "opt/openssl")):
-				sBrewDir = sDir
-				break
-		if not sBrewDir:
-			print("Error: Failed to find homebrew openssl")
-			sys.exit(7)
+	if bLinkStatic:
+		# OpenSSL is linked into _das3.  das2C's Darwin.mak, given
+		# OPENSSL=source, builds it from source as static libraries in the deps.*
+		# directory beside its build.* directory, for the same MacOS target
+		# as das2C.  The PyPI wheels use that one.  Homebrew's openssl@3 is
+		# the fallback, which suits a wheel for this Mac only: Homebrew
+		# builds for the MacOS version it is installed on.
+		#
+		# DAS_OPENSSL_DIR names some other directory holding lib/libssl.a,
+		# lib/libcrypto.a and LICENSE.txt.  Expat and zlib aren't linked in,
+		# MacOS has them in /usr/lib.
+		sSslDir = os.getenv("DAS_OPENSSL_DIR")
+		if not sSslDir:
+			lTry = []
+			sBuild = bname(os.path.normpath(sCLibDir))
+			if sBuild.startswith('build.'):
+				lTry.append( pjoin(
+					dname(os.path.normpath(sCLibDir)), 'deps.' + sBuild[6:], 'openssl'
+				))
+			lTry += ["/opt/homebrew/opt/openssl@3", "/usr/local/opt/openssl@3"]
+			for sDir in lTry:
+				if os.path.isfile(pjoin(sDir, 'lib', 'libssl.a')):
+					sSslDir = sDir
+					break
+			if not sSslDir:
+				print('(setup.py) ERROR: No static OpenSSL found in:')
+				for sDir in lTry: print('(setup.py)     %s'%sDir)
+				print('(setup.py)   Build das2C with OPENSSL=source, or set DAS_OPENSSL_DIR')
+				sys.exit(7)
+		print('(setup.py) DAS_OPENSSL_DIR = %s'%sSslDir)
 
 		lExObjs = [
 			'%s/libdas3.a'%sCLibDir,
-			'%s/opt/openssl/lib/libssl.a'%sBrewDir,
-			'%s/opt/openssl/lib/libcrypto.a'%sBrewDir,
+			'%s/lib/libssl.a'%sSslDir,
+			'%s/lib/libcrypto.a'%sSslDir,
 		]
-		if bDft: lExObjs.append('%s/lib/libfftw3.a'%sBrewDir)
+		lLicSrc.append( (pjoin(sSslDir, 'LICENSE.txt'), 'openssl.txt') )
+		if bDft:
+			lExObjs.append('/opt/homebrew/opt/fftw/lib/libfftw3.a')
+			lLicSrc.append( ('/opt/homebrew/opt/fftw/COPYING', 'fftw3.txt') )
 		lLibs = ["expat", "z"]
 	else:
 		lExObjs = ['%s/libdas3.a'%sCLibDir]
@@ -261,7 +284,7 @@ elif sys.platform == 'darwin':
 		,define_macros=lDefs
 		,library_dirs=lLibDirs
 		,libraries=lLibs
-		,extra_compile_args=['-std=c99', '-ggdb', '-O0']
+		,extra_compile_args=['-std=c99', '-O2']
 		,extra_objects=lExObjs
 		,extra_link_args=['-Wl,-no_compact_unwind']
 	)	
@@ -379,7 +402,7 @@ else:
 setup(
 	cmdclass={'build_ext':build_ext},
 	name="das3py",
-	version="3.0.7",
+	version="3.0.8",
 	ext_modules=[ext],
 	packages=['das3', 'das3.pycdf'],
 	author="C Piker",

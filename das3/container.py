@@ -74,6 +74,7 @@ class Catalog(Node):
 				else: sSep = self.props['separator']
 
 			dDef['_path'] = "%s%s%s"%(self.props['_path'], sSep, sKey)
+			dDef['_name'] = sKey
 
 			if 'type' not in dDef:
 				raise CatalogError("'type' missing in sources sub-item %s from %s"%(

@@ -191,9 +191,10 @@ static char pyd2help_get_node[] =
 "         directly from the URL provided, potentially skipping the global\n"
 "         catalog, this is useful for testing stand alone catalog files\n";
 
-/* The node as a dict, plus the "_url" and "_path" keys node.py relies on.
- * A root has no URI; v2 reported "" for it and container.py composes
- * child paths from it, so keep "". */
+/* The node as a dict, plus the "_url", "_path" and "_name" keys node.py
+ * relies on.  A root has no URI; v2 reported "" for it and container.py
+ * composes child paths from it, so keep "".  "_name" is the key the parent
+ * lists the node under, None for a node with no parent. */
 static PyObject* _pyd2_nodeToDict(const DasNode* pNode)
 {
 	if(!DasNode_isJson(pNode)){
@@ -218,6 +219,17 @@ static PyObject* _pyd2_nodeToDict(const DasNode* pNode)
 	const char* sPath = DasNode_pathUri(pNode);
 	pTmp = PyString_FromString(sPath ? sPath : "");
 	nRet = PyDict_SetItemString(pPyObj, "_path", pTmp);
+	Py_DECREF(pTmp);
+	if(nRet != 0){ Py_DECREF(pPyObj); return NULL; }
+
+	const char* sName = DasNode_name(pNode);
+	if(sName != NULL)
+		pTmp = PyString_FromString(sName);
+	else{
+		pTmp = Py_None;
+		Py_INCREF(pTmp);
+	}
+	nRet = PyDict_SetItemString(pPyObj, "_name", pTmp);
 	Py_DECREF(pTmp);
 	if(nRet != 0){ Py_DECREF(pPyObj); return NULL; }
 

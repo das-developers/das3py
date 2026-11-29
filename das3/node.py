@@ -80,6 +80,11 @@ class Node(object):
 	All Nodes have the following data members:
 		* path - The Path URI of this object.  Even nodes loaded from a local
 			file have a path URI.
+		* name - The key the parent catalog lists this node under, the end of
+			the path.  None for a node with no parent: the catalog root, a
+			seed, or a node loaded from a URL or file.
+		* label - Short text to show a person for this node, None if the node
+			has none.
 		* type - The type
 
 	"""
@@ -106,8 +111,8 @@ class Node(object):
 		self.bGlobal = bGlobal
 
 		self.path = dDef['_path']
-		# A SourceSet lists its children by label alone
-		self.name = dDef.get('name') or dDef.get('label') or self.path
+		self.name = dDef.get('_name')
+		self.label = dDef.get('label') or dDef.get('name')  # as DasNode_label()
 
 		self.bStub = bStub
 
@@ -168,9 +173,11 @@ class Node(object):
 			                   "%s at url %s but type was %s"%(
 									 self.props['type'], dDef['_url'], dDef['type']))
 
-		# Over-write properties with new entries.
+		# Over-write properties with new entries, but keep the name the parent
+		# gave, a node loaded from a URL has none of its own.
 		for key in dDef:
-			self.props[key] = dDef[key]
+			if key != '_name': self.props[key] = dDef[key]
+		self.label = self.props.get('label') or self.props.get('name')
 
 		self.bStub = False
 

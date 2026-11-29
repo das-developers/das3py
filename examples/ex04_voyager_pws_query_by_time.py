@@ -2,6 +2,7 @@
 #   Reading Voyager PWS 16-channel data and plotting peaks and averages
 #   based on command line time ranges
 import sys
+from os.path import basename as bname
 import das3
 import das3.mpl
 
@@ -42,11 +43,13 @@ aAvg  = amp['mean'].array
 aPeak = amp['max'].array
 aAbove = aPeak - aAvg
 
-fig, ax = pyplot.subplots(ds.shape[1], 1, sharex=True)
-fig.subplots_adjust(hspace=0)  # Rm space between axis
-fig.autofmt_xdate()  # Fix date formating
+# Every channel has the same Y range, so one scale serves them all.  Twice
+# the default height gives each of the 16 channels room to show something.
+fig, ax = pyplot.subplots(ds.shape[1], 1, sharex=True, sharey=True, figsize=(6.4, 9.6))
+fig.subplots_adjust(hspace=0, top=0.95, right=0.85)  # Rm space between axis
+fig.autofmt_xdate(bottom=0.1)  # Fix date formating
 
-sAmpLbl = das3.mpl.label(amp.props['label'])
+(iTop, iBot) = (0, ds.shape[1] - 1)
 
 # plot all the channels as a Y-stack
 for j in range(ds.shape[1]):
@@ -62,8 +65,11 @@ for j in range(ds.shape[1]):
    ax[iPlot].yaxis.tick_right()
    ax[iPlot].yaxis.set_label_coords(-0.05, 0.3)
    
-   #Optional, get rid of Y-axis values
-   #ax[iPlot].yaxis.set_major_formatter(pyplot.NullFormatter())
+   # The panels are too short for each to have its own Y-axis values without
+   # them running into the next panel's, label the shared scale on every
+   # other one, starting from the bottom
+   if (iBot - iPlot) % 2 != 0:
+      ax[iPlot].tick_params(axis='y', which='both', labelright=False)
 
    qChan = freq['center'][0,j]
    
@@ -73,12 +79,15 @@ for j in range(ds.shape[1]):
    ax[iPlot].set_ylabel(sLabel, rotation=0)
 
 
-# overall plot labels
-(iTop, iBot) = (0, ds.shape[1] - 1)
+# overall plot labels, the amplitude units go beside the middle row, 1.0 kHz
+iMid = ds.shape[1]//2 - 1
 ax[iTop].set_title("Voyager 1 PWS - Jupiter Encounter")
 
 ax[iBot].fmt_xdata = dates.DateFormatter("%Y-%m-%dT%H:%M")  # mouse over dates
 ax[iBot].xaxis.set_minor_locator(dates.HourLocator(interval=1)) # add minor ticks
 ax[iBot].set_xlabel(das3.mpl.range_label(time) )
+ax[iMid].annotate(das3.mpl.label(amp.props['label']), xy=(1.0, 0.5),
+   xycoords='axes fraction', xytext=(36, 0), textcoords='offset points',
+   rotation=90, ha='left', va='center')
 
 pyplot.savefig('ex04_voyager_pws_query_by_time.png')  # Or pyplot.show(), with the backend line above commented out

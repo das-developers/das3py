@@ -7,16 +7,16 @@ import das3
 # Helper: print info on each catalog node
 def prnCat(node):
    # Print what it is and its Universal Resource Identifier
-   print("'%s'  name: '%s', type: %s"%(
-      node.path, node.name, node.__class__.__name__)
+   print("'%s'  name: %s, label: %s, type: %s"%(
+      node.path, node.name, node.label, node.__class__.__name__)
    )
 
    # Looping over sub items internally triggers a call to the __iter__ method
    # which will load the full node definition if needed.
    for sSub in node:
       sub_node = node[sSub]
-      print("  |- '%s'  name: '%s', type: %s"%(
-            sSub, sub_node.name, sub_node.__class__.__name__)
+      print("  |- '%s'  label: %s, type: %s"%(
+            sSub, sub_node.label, sub_node.__class__.__name__)
       )
 
    print()
@@ -77,8 +77,11 @@ ephem_col = das3.get_node('site:/uiowa/galileo/ephemeris/jovicentric')
 #   Node.__class__.__name__ - The python class name for the node.
 #   Node.path  - The absolute path name of this node, typically begins with
 #                'tag:das2.org,2012:'
-#   Node.name  - The common label to use for this node in GUI controls and
-#                listings
+#   Node.name  - The key the parent catalog lists this node under, the last
+#                part of Node.path.  None for the catalog root and for nodes
+#                loaded from a URL or file, which have no parent.
+#   Node.label - Short text for this node in GUI controls and listings, None
+#                if the node has none.
 #   Node.props - A dictionary of any properties for this node, which initially
 #                is a very small set, grows quite a bit when the full node is
 #                loaded.

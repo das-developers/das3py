@@ -4,7 +4,39 @@ Notable changes to das3py (published as das2py through 3.0.4).  Newest
 release first.  This is a summary, not a full history; `git log` has the
 rest.
 
-## [3.0.7] - unreleased
+## [3.0.8] - 2026-11-29
+
+Adds macOS packages.
+
+### Added
+
+- **Binary wheels on PyPI for Apple Silicon Macs**, macOS 11 and later.
+  das2C and OpenSSL 3.5.9 are linked into the extension.  Built without
+  FFTW using cibuildwheel
+
+- A macOS section in `THIRD-PARTY.txt`.
+
+- `Node.label`, the short text to show a person for a catalog node.
+
+### Changed
+
+- **Built on das2C v3.0.8.**
+
+- **`Node.name` is the key the parent catalog lists the node under**, the
+  last part of `Node.path`.  It is None for the catalog root and for nodes
+  loaded from a URL or file.
+
+- `setup.py` on macOS links OpenSSL statically, from das2C's
+  `OPENSSL=source` build, Homebrew's openssl@3, or `DAS_OPENSSL_DIR`.
+  `DAS_DFT` defaults to no there.  The extension is built with `-O2`.
+
+### Fixed
+
+- `das3.pycdf` now works Apple Silicon.
+
+- Example 4's Y-axis values no longer overlap.
+
+## [3.0.7] - 2026-11-24
 
 Adds Windows packages.
 

@@ -28,7 +28,7 @@ FILL = -1.0e+31
 # source path is given without one.
 DEF_CATALOG_TAG = 'tag:das2.org,2012:'
 
-__version__ = '3.0.7'
+__version__ = '3.0.8'
 
 # Only the type comments below name Tuple, and those are read statically,
 # so the name need not stay on the package.
@@ -377,9 +377,9 @@ def get_node(sPathId, sUrl=None):
 
 	if dDef['_url'] != None: sUrl = dDef['_url']
 
-	# The node's name is the one das2C reports in '_path', which is not
+	# The node's path is the one das2C reports in '_path', which is not
 	# always the text asked for: below a named seed a relative path comes
-	# back as the full name, see seed().
+	# back in full, see seed().
 
 	# Factory time:
 	if dDef['type'] == 'Catalog':       return Catalog(dDef, 'catalog', FULL, bGlobal)
@@ -408,9 +408,10 @@ def node_dict(sPathId=None, sUrl=None):
 			finding it through the catalog, as for get_node().
 
 	Returns:
-		dict: The node's JSON content, plus two keys the node itself doesn't
-		have: '_url', where it was loaded from, and '_path', its catalog
-		name.
+		dict: The node's JSON content, plus three keys the node itself
+		doesn't have: '_url', where it was loaded from, '_path', its path
+		URI, and '_name', the key its parent lists it under (None for a
+		node with no parent, such as one loaded from sUrl).
 
 	Raises:
 		_das3.Error : if the node can't be found or loaded; the message says

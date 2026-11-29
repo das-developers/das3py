@@ -255,6 +255,12 @@ class Library(object):
             self._library = library
             self.libpath = libpath
         self._library.CDFlib.restype = ctypes.c_long #commonly used, so set it up here
+        # CDFlib is variadic, CDFlib(long op, ...).  Stating its the initial
+        # fixed argument is enough to make ctypes pass the rest as variadic.
+        # This is critical on Apple since fixed args use registers and variadic
+        # use the stack. (a das3py change, not in original SpacePy sources)
+        self._library.CDFlib.argtypes = [ctypes.c_long]
+        # end das3py change
         self._library.EPOCHbreakdown.restype = ctypes.c_long
         self._library.computeEPOCH.restype = ctypes.c_double
         self._library.computeEPOCH.argtypes = [ctypes.c_long] * 7
