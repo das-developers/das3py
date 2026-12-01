@@ -101,8 +101,13 @@ archs = ["arm64"]
 # setup.py looks for it; a build. left from a Homebrew build of das2C
 # needs 'make -C deps/das2C distclean' first.  delocate, the default
 # repair, finds nothing to copy and checks the architecture.
+#
+# cibuildwheel builds here in the checkout, and setuptools compiles in
+# ./build, rebuilding _das3 only when src/_das3.c is newer than the module
+# already there.  A ./build left by an earlier build would go into the
+# wheel with the old das2C linked in, so it is removed first.
 environment = { MACOSX_DEPLOYMENT_TARGET = "11.0" }
-before-all = "make -C {project}/deps/das2C -j8 SPICE=no CDF=yes DFT=no OPENSSL=source"
+before-all = "rm -rf {project}/build && make -C {project}/deps/das2C -j8 SPICE=no CDF=yes DFT=no OPENSSL=source"
 
 #[tool.setuptools]
 #include-package-data = true
