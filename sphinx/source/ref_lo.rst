@@ -148,6 +148,9 @@ their internal shape trailing the dataset shape there; see
 Server Authentication
 ---------------------
 .. autofunction:: _das3.auth_set
+.. autofunction:: _das3.auth_store
+.. autofunction:: _das3.auth_save
+.. autofunction:: _das3.auth_prompt
 
 Power Spectral Density
 ----------------------

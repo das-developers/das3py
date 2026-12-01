@@ -35,7 +35,7 @@ g_sServer = 'http://jupiter.physics.uiowa.edu/das/server'
 g_sRealm = 'Juno Magnetospheric Working Group'
 g_sHash = base64.standard_b64encode(b"USERNAME:PASSWORD").decode('utf-8')
 
-das3.auth_set(g_sServer, g_sRealm, g_sHash, ('dataset','Juno/WAV/Uncalibrated/HRS'))
+das3.auth_set(g_sServer, g_sRealm, g_sHash)
 
 # ########################################################################## #
 

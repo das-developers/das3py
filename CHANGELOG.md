@@ -8,6 +8,9 @@ rest.
 
 - Built on das2C v3.0.9.
 - A login set with `auth_set()` or `auth_load()` is sent to every URL on that server that asks for its realm; the dataset part is ignored.
+- When a server wants a login das3 asks for one, in a terminal or a Jupyter notebook.  `auth_prompt()` turns this off or replaces the prompt with your own function.
+- by default `auth_load()` reads the same creds file as das_fetch
+- `auth_save()` writes logins to that file.  A password typed at the prompt is written only once a server has taken it.
 - Linux wheels contain no FFTW; `das3.PSD` there is the NumPy one.
 - Linux wheels have OpenSSL 3.5 linked in, from das2C's `OPENSSL=source` build.
 - The Linux extension is compiled with `-O2`.

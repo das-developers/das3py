@@ -95,8 +95,8 @@ static PyObject* pyd2_auth_set(PyObject* self, PyObject* args)
 	int16_t nCred = DasCredMgr_addCred(g_pMgr, url, realm);
 	if(nCred < 0){
 		PyErr_SetString(PyExc_ValueError,
-			"Credential not stored, the URL is not a URL, a string is too long or "
-			"the manager is full");
+			"Credential not stored: the URL has no host, a string was too long, "
+			"or the manager is full");
 		return NULL;
 	}
 	if(DasCredMgr_setSecret(g_pMgr, nCred, DASAUTH_BASIC, hash, NULL) != DAS_OKAY){
@@ -106,6 +106,210 @@ static PyObject* pyd2_auth_set(PyObject* self, PyObject* args)
 
 	/* The number of credentials held */
 	return Py_BuildValue("i", DasCredMgr_numCreds(g_pMgr));
+}
+
+/* ************************************************************************* */
+/* The key file */
+
+/* The same file das_fetch, das3_info and das3_cdf use, so a login saved by
+ * one is there for the others.  das2C keeps the format and the locking. */
+#define D2PY_CRED_FILE "creds"
+
+/* Point the manager at sFile, or the default file for NULL.  False with an
+ * exception set if the path is too long. */
+static bool _pyd2_setStore(const char* sFile)
+{
+	char sPath[DASCRED_STORE_SZ] = {'\0'};
+	if(sFile == NULL){
+		snprintf(sPath, sizeof(sPath), "%s" DASFS_SEPS D2PY_CRED_FILE, dasfs_userDir());
+		sFile = sPath;
+	}
+	if(DasCredMgr_setStore(g_pMgr, sFile) != DAS_OKAY){
+		PyErr_Format(PyExc_ValueError, "Credentials file path is too long: %s", sFile);
+		return false;
+	}
+	return true;
+}
+
+const char pyd2help_auth_store[] =
+"auth_store(file=None)\n"
+"\n"
+"Read logins from a credentials file, and use it for auth_save().\n"
+"\n"
+"Args:\n"
+"   file (str, optional) : The file.  The default is 'creds' in the das user\n"
+"      directory, .das under the home directory, which das_fetch also uses.\n"
+"      A file that does not exist yet holds nothing.\n"
+"\n"
+"Returns:\n"
+"   (str, int) : The file, and the number of logins read from it\n"
+"\n"
+"Raises:\n"
+"   _das3.Error : If the file can't be read, or other users can read it.\n";
+
+static PyObject* pyd2_auth_store(PyObject* self, PyObject* args)
+{
+	const char* sFile = NULL;
+	if(!PyArg_ParseTuple(args, "|z:auth_store", &sFile)) return NULL;
+	if(!_pyd2_setStore(sFile)) return NULL;
+
+	int nLoaded = DasCredMgr_load(g_pMgr);
+	if(nLoaded < 0) return pyd2_setExceptFromLog(g_pPyD2Error);
+
+	/* das2C names it "file:PATH" */
+	const char* sStore = DasCredMgr_store(g_pMgr);
+	const char* sColon = strchr(sStore, ':');
+	return Py_BuildValue("si", sColon ? sColon + 1 : sStore, nLoaded);
+}
+
+const char pyd2help_auth_save[] =
+"auth_save()\n"
+"\n"
+"Write logins to the credentials file given to auth_store(), or to the\n"
+"default one if none was.  The file is merged with, not replaced, so other\n"
+"programs' logins are kept.  A password typed at the prompt is written only\n"
+"once a server has taken it.\n"
+"\n"
+"Returns:\n"
+"   int : The number of logins in the file afterward\n"
+"\n"
+"Raises:\n"
+"   _das3.Error : If the file can't be written.\n";
+
+static PyObject* pyd2_auth_save(PyObject* self, PyObject* args)
+{
+	if(!PyArg_ParseTuple(args, ":auth_save")) return NULL;
+
+	const char* sStore = DasCredMgr_store(g_pMgr);
+	if((sStore == NULL)||(sStore[0] == '\0')){
+		if(!_pyd2_setStore(NULL)) return NULL;
+	}
+
+	int nSaved = DasCredMgr_save(g_pMgr);
+	if(nSaved < 0) return pyd2_setExceptFromLog(g_pPyD2Error);
+	return Py_BuildValue("i", nSaved);
+}
+
+/* ************************************************************************* */
+/* Login prompts */
+
+/* The python callable that asks for a login, or NULL.  das2C calls it
+ * through _pyd2_prompt() from inside a request.  A python function, rather
+ * than das2C's terminal prompt, because das3py is mostly used from Jupyter
+ * notebooks, which have no terminal to read. */
+static PyObject* g_pPrompt = NULL;
+
+/* An exception the callable raised: Ctrl-C, or a notebook front end that
+ * can't take input.  The request then fails with a 401, and this is raised
+ * in its place, since it says what actually went wrong. */
+static PyObject* g_pPromptExc[3] = {NULL, NULL, NULL};
+
+static void _pyd2_promptExcClear(void)
+{
+	Py_CLEAR(g_pPromptExc[0]);
+	Py_CLEAR(g_pPromptExc[1]);
+	Py_CLEAR(g_pPromptExc[2]);
+}
+
+/* Call with the GIL held.  True if a kept exception was set as the current
+ * one, which the caller then raises by returning NULL. */
+static bool _pyd2_promptExcRaise(void)
+{
+	if(g_pPromptExc[0] == NULL) return false;
+	PyErr_Restore(g_pPromptExc[0], g_pPromptExc[1], g_pPromptExc[2]);
+	g_pPromptExc[0] = g_pPromptExc[1] = g_pPromptExc[2] = NULL;
+	return true;
+}
+
+static void _pyd2_promptExcKeep(void)
+{
+	_pyd2_promptExcClear();
+	PyErr_Fetch(&g_pPromptExc[0], &g_pPromptExc[1], &g_pPromptExc[2]);
+}
+
+/* A dasfn_prompt.  Requests release the GIL (catalog lookups don't), and
+ * PyGILState_Ensure() works either way. */
+static bool _pyd2_prompt(
+	void* pUser, const char* sServer, const char* sRealm, const char* sUrl,
+	const char* sMessage, char* sUser, size_t uUserSz, char* sPass,
+	size_t uPassSz
+){
+	bool bOk = false;
+	PyGILState_STATE gstate = PyGILState_Ensure();
+
+	if(g_pPrompt != NULL){
+		PyObject* pRet = PyObject_CallFunction(
+			g_pPrompt, "zzzz", sServer, sRealm, sUrl, sMessage
+		);
+		if(pRet == NULL){
+			_pyd2_promptExcKeep();
+		}
+		else if(pRet != Py_None){
+			const char* sU = NULL;
+			const char* sP = NULL;
+			/* PyArg_ParseTuple() on anything but a tuple is a SystemError */
+			if(!PyTuple_Check(pRet)){
+				PyErr_SetString(PyExc_TypeError,
+					"A login prompt returns (user, password), or None to decline");
+				_pyd2_promptExcKeep();
+			}
+			else if(!PyArg_ParseTuple(pRet, "ss", &sU, &sP)){
+				_pyd2_promptExcKeep();
+			}
+			else if((strlen(sU) >= uUserSz)||(strlen(sP) >= uPassSz)){
+				PyErr_Format(PyExc_ValueError,
+					"A user name must be shorter than %d bytes and a password "
+					"shorter than %d", (int)uUserSz, (int)uPassSz);
+				_pyd2_promptExcKeep();
+			}
+			else{
+				strncpy(sUser, sU, uUserSz);
+				strncpy(sPass, sP, uPassSz);
+				bOk = true;
+			}
+		}
+		Py_XDECREF(pRet);
+	}
+
+	PyGILState_Release(gstate);
+	return bOk;
+}
+
+const char pyd2help_auth_prompt[] =
+"auth_prompt(func)\n"
+"\n"
+"Set the function that asks for a login when a server wants one.\n"
+"\n"
+"Args:\n"
+"   func (callable or None) : Called as func(server, realm, url, message)\n"
+"      with strings, any of which but server may be None.  url is the\n"
+"      request being answered, message says why the user is asked again.\n"
+"      It returns (user, password), or None to decline.  An exception it\n"
+"      raises is raised by the request that asked.  None asks no one, and\n"
+"      a server that wants a login is refused it.\n"
+"\n"
+"Returns:\n"
+"   None\n";
+
+static PyObject* pyd2_auth_prompt(PyObject* self, PyObject* args)
+{
+	PyObject* pFunc = NULL;
+	if(!PyArg_ParseTuple(args, "O:auth_prompt", &pFunc)) return NULL;
+
+	if(pFunc == Py_None){
+		DasCredMgr_setPrompt(g_pMgr, NULL, NULL);
+		Py_CLEAR(g_pPrompt);
+		Py_RETURN_NONE;
+	}
+	if(!PyCallable_Check(pFunc)){
+		PyErr_SetString(PyExc_TypeError, "auth_prompt() takes a callable or None");
+		return NULL;
+	}
+	Py_INCREF(pFunc);
+	Py_XDECREF(g_pPrompt);
+	g_pPrompt = pFunc;
+	DasCredMgr_setPrompt(g_pMgr, _pyd2_prompt, NULL);
+	Py_RETURN_NONE;
 }
 
 /* Helper for NDarray creation */
@@ -1777,6 +1981,8 @@ static PyObject* pyd2_read_server(PyObject* self, PyObject* args)
 	PyObject* pExcept = g_pPyD2Error;
 	DasHttpResp* pRes = NULL;
 
+	_pyd2_promptExcClear();
+
 	/* Release the GIL while the connection processes */
 	Py_BEGIN_ALLOW_THREADS
 	pRes = new_DasHttpResp_get(sInitialUrl, sUserAgent, g_pMgr, rConSec);
@@ -1785,6 +1991,12 @@ static PyObject* pyd2_read_server(PyObject* self, PyObject* args)
 	if(pRes == NULL) return PyErr_NoMemory();
 
 	if(!DasHttpResp_isOk(pRes)){
+		/* The login prompt failed: its error says more than the 401 */
+		if(_pyd2_promptExcRaise()){
+			del_DasHttpResp(pRes);
+			return NULL;
+		}
+
 		int nCode = DasHttpResp_code(pRes);
 		if((nCode == 401)||(nCode == 403)) pExcept = g_pPyD2AuthErr;
 		if((nCode == 400)||(nCode == 404)) pExcept = g_pPyD2QueryErr;

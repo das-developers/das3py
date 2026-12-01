@@ -239,9 +239,10 @@ def read_http(sUrl, rTimeOut=3.0, sAgent=None):
 	"""Issue an HTTP GET command to a remote server and output a list of
 	datasets.
 
-	To prevent this function from prompting for authentication on the standard
-	input terminal, you can use the das3.set_auth() or das3.load_auth()
-	functions before calling das3.read_http().
+	If the server wants a login and das3 has none it takes, the person
+	running the program is asked, in the terminal or the notebook.  To
+	supply logins beforehand use das3.auth_set() or das3.auth_load(); to
+	change or stop the asking use das3.auth_prompt().
 
 	Args:
 		sUrl (str) : The URL, with all GET parameters if necssary to use to

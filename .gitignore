@@ -17,3 +17,6 @@ session.txt
 /tmp
 /build/
 /py2.7-*
+/.ipynb_*
+/*.ipynb
+

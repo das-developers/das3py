@@ -858,6 +858,9 @@ static PyMethodDef pyd2_methods[] = {
 	{"read_server", pyd2_read_server, METH_VARARGS, pyd2help_read_server },
 	{"read_cmd",    pyd2_read_cmd,    METH_VARARGS, pyd2help_read_cmd    }, 
 	{"auth_set",    pyd2_auth_set,    METH_VARARGS, pyd2help_auth_set    },
+	{"auth_store",  pyd2_auth_store,  METH_VARARGS, pyd2help_auth_store  },
+	{"auth_save",   pyd2_auth_save,   METH_VARARGS, pyd2help_auth_save   },
+	{"auth_prompt", pyd2_auth_prompt, METH_VARARGS, pyd2help_auth_prompt },
 	
 	/* Stuff from py_catalog.c */
 	{"get_node",    pyd2_get_node,    METH_VARARGS, pyd2help_get_node    },
@@ -910,8 +913,9 @@ PyMODINIT_FUNC PyInit__das3(void){
 	if(daslib_init("module _das3", DASERRDISP_RET, DASLOG_INFO, &hook) != DAS_OKAY)
 		INIT_FAIL;
 
-	/* Initialize our single credentials manager */
-	g_pMgr = new_DasCredMgr();  /* no key file store, as in v2 */
+	/* Our single credentials manager.  No key file until das3.auth_load()
+	 * asks for one: a library doesn't read the user's files unasked. */
+	g_pMgr = new_DasCredMgr();
 	if(g_pMgr == NULL) INIT_FAIL;
 	
 #ifndef DAS_NO_DFT
@@ -969,10 +973,15 @@ PyMODINIT_FUNC init_das3(void){
 	/* Should probably set an log handler above that ties into python's logging
 	 * system */
 	
-	/* Initialize our single credentials manager */
-	g_pMgr = new_DasCredMgr();  /* no key file store, as in v2 */
+	/* The login prompt calls python from inside requests that released the
+	 * GIL, which python 2 supports only once threads are initialized */
+	PyEval_InitThreads();
+
+	/* Our single credentials manager.  No key file until das3.auth_load()
+	 * asks for one: a library doesn't read the user's files unasked. */
+	g_pMgr = new_DasCredMgr();
 	if(g_pMgr == NULL) INIT_FAIL;
-	
+
 #ifndef DAS_NO_DFT
 	if (PyType_Ready(&pyd2_DftType) < 0)
 		return;
