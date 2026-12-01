@@ -137,7 +137,7 @@ PyObject* DasJdo_toPyObj(const DasJdo* pJdo){
 
 /* One catalog session for the life of the module.  It keeps every node it
  * loads, so walking the same branch twice in a process costs nothing.  It
- * keeps nodes in memory only; das2C's disk cache is opt-in as of v3.0.5 and
+ * keeps nodes in memory only; das2C's disk cache is opt-in and
  * a library has no business writing under the user's home directory unasked,
  * so it's never turned on here.  It takes ownership of g_pMgr; the module
  * never frees either, so py_builder

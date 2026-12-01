@@ -47,6 +47,7 @@ BPY=$WORK/bld/bin/python
 # Same environment as [tool.cibuildwheel.linux] in pyproject.toml
 export DAS_EXPAT_LIB=/usr/local/lib/libexpat.a
 export DAS_DFT=no
+export DAS_OPENSSL_DIR=$PROJ/deps/das2C/deps./openssl
 export DAS_BUNDLED_LICENSES=/usr/local/share/das3py-licenses
 "$BPY" -m pip wheel --no-python-version-warning --no-deps -w "$WORK/dist" "$PROJ"
 

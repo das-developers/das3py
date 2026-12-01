@@ -4,9 +4,19 @@ Notable changes to das3py (published as das2py through 3.0.4).  Newest
 release first.  This is a summary, not a full history; `git log` has the
 rest.
 
+## Unreleased
+
+- Built on das2C v3.0.9.
+- A login set with `auth_set()` or `auth_load()` is sent to every URL on that server that asks for its realm; the dataset part is ignored.
+- Linux wheels contain no FFTW; `das3.PSD` there is the NumPy one.
+- Linux wheels have OpenSSL 3.5 linked in, from das2C's `OPENSSL=source` build.
+- The Linux extension is compiled with `-O2`.
+- Linux wheels carry the OpenSSL and Expat license texts, the Python 2.7 wheel too.
+- `THIRD-PARTY.txt` is arranged by library and covers Linux.
+
 ## [3.0.8] - 2026-11-29
 
-Adds macOS packages, and Linux packages without FFTW.
+Adds macOS packages.
 
 ### Added
 
@@ -14,11 +24,7 @@ Adds macOS packages, and Linux packages without FFTW.
   das2C and OpenSSL 3.5.9 are linked into the extension.  Built without
   FFTW, using cibuildwheel.
 
-- **Linux wheels without FFTW.**  Uses NumPy to avoid FFTW license entanglements.
-  Provides the license texts of OpenSSL and Expat, and the extension is
-  compiled with `-O2`.
-
-- `THIRD-PARTY.txt` covers Linux, Windows and macOS.
+- A macOS section in `THIRD-PARTY.txt`.
 
 - `Node.label`, the short text to show a person for a catalog node.
 

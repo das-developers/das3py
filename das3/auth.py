@@ -37,14 +37,12 @@ def auth_set(sBaseUrl, sRealm, sHash, tGetParam=(None,None)):
 	"""Set an authentication hash to be sent to remote servers when certain
 	conditions are met.
 	
-	To prevent password strings from being handed out willy-nilly, the request
-	for authentication must come from a particular URL, for a particular 
-	security realm, and for particular HTTP GET parameters, otherwise the
-	authentication hash is not transmitted.
+	The hash is sent to any URL on the same server (scheme, host and port)
+	that asks for a login in the given realm, and to no other.
 	
-	:param sBaseUrl: The full URL path to match for the request.  For das2.2
-	        servers it's recommended that the full server path be used, for
-			  example: 'https://zeus.physics.uiowa.edu/das/server'
+	:param sBaseUrl: Any URL on the server, for example the das2 server
+	        path 'https://zeus.physics.uiowa.edu/das/server'.  Only the
+	        scheme, host and port are kept.
 	
 	:param sRealm: The security realm string provided to server to match 
 	        for this authentication hash.
@@ -56,26 +54,12 @@ def auth_set(sBaseUrl, sRealm, sHash, tGetParam=(None,None)):
 			  standard_b64encode() function from the base64 module can be used
 			  to perform this task
 	
-	:param tGetParam: Mostly used for das2.2 servers.  These servers identify
-	        datasets by special get parameters.  To only sent the Authentication
-			  string when also transmitting a particular HTTP GET key, include
-			  that key and value in a 2-tuple here.  For example:  
-			  ('dataset', 'Juno/WAV/Survey'). 
+	:param tGetParam: Ignored.  Accepted so that existing calls keep
+	        working; one login covers every dataset on a server and realm.
 			  
 	:rtype: None	
 	"""
-	
-	if tGetParam != None and tGetParam[0] != None:
-		if tGetParam[0] != 'dataset':
-			#TODO: Removed this once the das2 C module is updated
-			raise NotImplementedError("Handling for general dataset ID "+\
-			                          "parameters is not yet implemented")
-		if tGetParam[1] is None:
-			raise ValueError("Dataset ID value (sValue) can't be None when "+\
-			                 "a key is given")
-		_das3.auth_set(sBaseUrl, sRealm, sHash, tGetParam[1])
-	else:
-		_das3.auth_set(sBaseUrl, sRealm, sHash)
+	_das3.auth_set(sBaseUrl, sRealm, sHash)
 
 
 def auth_load(sFile=None):
@@ -89,9 +73,9 @@ def auth_load(sFile=None):
 	
 	    URL | Realm | Key | Param | Hash 
 	
-	To indicate that a hash may be used with any GET parameters leave Key and
-	Param blank.  Two adjacent delimiters, or two delimiters containing only
-	whitespace indicate a blank field.
+	Key and Param are ignored and may be blank: one login covers every
+	dataset on a server and realm.  Two adjacent delimiters, or two
+	delimiters containing only whitespace indicate a blank field.
 	
 	:param sFile: If none, then the location $HOME/.das2_auth is read on Linux
 	       and MacOS.  A suitable default for Windows has not been selected.
@@ -135,10 +119,7 @@ def auth_load(sFile=None):
 	
 		lLoad = [s.strip() for s in lLine]
 		
-		if (lLoad[2] != None) and (len(lLoad[2]) > 0):
-			auth_set(lLoad[0], lLoad[1], lLoad[4], (lLoad[2], lLoad[3]))
-		else:
-			auth_set(lLoad[0], lLoad[1], lLoad[4])
+		auth_set(lLoad[0], lLoad[1], lLoad[4])
 			
 		nLoaded += 1
 			

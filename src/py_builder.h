@@ -62,25 +62,19 @@ const char pyd2help_auth_set[] =
 "Set an authentication hash to be sent to remote servers when certain conditions\n"
 "are met.\n"
 "\n"
-"The request must come from a particular server, for a particular realm,\n"
-"and for a particular dataset.  The authentication hash is not transmitted\n"
-"unless the server asks for it and the request matches the given conditions.\n"
+"The hash is sent to any URL on the same server (scheme, host and port)\n"
+"that asks for a login in the given realm, and to no other.\n"
 "\n"
 "Args:\n"
-"   base_url (str) : The full URL path to the das2 server, which is not\n"
-"      typically the same as the host root, example:\n"
-"      https://zeus.physics.uiowa.edu/das/server \n"
+"   base_url (str) : Any URL on the server, for example the das2 server\n"
+"      path https://zeus.physics.uiowa.edu/das/server .  Only the scheme,\n"
+"      host and port are kept.\n"
 "\n"
 "   realm (str) : The authentication realm.  This is provided in the dsdf\n"
 "      files under the securityRealm keyword.\n"
 "\n"
 "   hash (str) : The hash to send.  Most servers, including das2 pyServer\n"
 "      are looking for an HTTP Basic Authentication hash\n"
-"\n"
-"   dataset (str,optional) : The dataset, ex: 'Juno/WAV/Survey'  Use None\n"
-"      to match any dataset in this Realm.  Some sites will\n"
-"      not provide this information in which case None should\n"
-"      be used to match request from those sites.\n"
 "\n"
 "HTTP Basic Auth Hash Generation\n"
 "   Make the string 'USERNAME:PASSWORD' where ':' is a literal colon and encode\n"
@@ -89,20 +83,20 @@ const char pyd2help_auth_set[] =
 
 static PyObject* pyd2_auth_set(PyObject* self, PyObject* args)
 {
-	const char* url;  /* full path to CGI */
+	const char* url;  /* any URL on the server */
 	const char* realm;
 	const char* hash;
-	const char* dataset = NULL;
 
-	if(!PyArg_ParseTuple(args, "sss|s:set_auth", &url, &realm, &hash, &dataset))
+	if(!PyArg_ParseTuple(args, "sss:set_auth", &url, &realm, &hash))
 		return NULL;
 
-	/* A record and its secret are set separately now.  The hash is already
-	 * the base64 "user:password" that DASAUTH_BASIC sends as is. */
-	int16_t nCred = DasCredMgr_addCred(g_pMgr, url, realm, dataset);
+	/* The hash is already the base64 "user:password" that DASAUTH_BASIC
+	 * sends as is. */
+	int16_t nCred = DasCredMgr_addCred(g_pMgr, url, realm);
 	if(nCred < 0){
 		PyErr_SetString(PyExc_ValueError,
-			"Credential not stored, a string was too long or the manager is full");
+			"Credential not stored, the URL is not a URL, a string is too long or "
+			"the manager is full");
 		return NULL;
 	}
 	if(DasCredMgr_setSecret(g_pMgr, nCred, DASAUTH_BASIC, hash, NULL) != DAS_OKAY){
@@ -110,7 +104,7 @@ static PyObject* pyd2_auth_set(PyObject* self, PyObject* args)
 		return NULL;
 	}
 
-	/* Same return as v2: the number of credentials held */
+	/* The number of credentials held */
 	return Py_BuildValue("i", DasCredMgr_numCreds(g_pMgr));
 }
 
@@ -1697,9 +1691,9 @@ const char pyd2help_read_file[] =
 /* Read a whole stream from a transport into python objects.  Takes the
  * transport, NULL included, so callers need no cleanup of their own.
  *
- * The v2 dataset builder is gone: a reader in the V3 model up-converts das2
- * headers to datasets itself, and with accumulation on keeps every packet,
- * so the stream it hands over is what the builder used to assemble. */
+ * No separate dataset builder is needed: a reader in the V3 model
+ * up-converts das2 headers to datasets itself, and with accumulation on
+ * keeps every packet, so the stream it hands over is complete. */
 static PyObject* _readXport(DasXport* pX)
 {
 	if(pX == NULL) return pyd2_setException(g_pPyD2Error);

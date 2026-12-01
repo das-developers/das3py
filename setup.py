@@ -295,10 +295,39 @@ else:
 	lExObjs = ['%s/libdas3.a'%sCLibDir]
 	lLinkArgs = []
 
+	# DAS_OPENSSL_DIR, a directory holding lib/libssl.a, lib/libcrypto.a and
+	# LICENSE.txt, links that OpenSSL into the extension in place of the
+	# system's shared one.  It has to be the OpenSSL das2C was compiled
+	# against, which for das2C's OPENSSL=source build is deps.<N_ARCH>/openssl
+	# beside its build directory.  The manylinux wheels need this: OpenSSL's
+	# shared library names differ between distributions.
+	#
+	# Not found by looking, as on macOS: a deps. directory left from an
+	# earlier OPENSSL=source build of a das2C since rebuilt against the
+	# system's OpenSSL would be linked against headers it doesn't match.
+	#
+	# --exclude-libs keeps its symbols local to _das3.  Python's ssl module
+	# loads the system's libssl, whose symbols the dynamic linker could
+	# otherwise bind ours to, or the other way around.  Old glibc keeps
+	# dlopen() in libdl, which the static libcrypto calls.
+	sSslDir = os.getenv("DAS_OPENSSL_DIR")
+	if sSslDir:
+		lSsl = [pjoin(sSslDir, 'lib', s) for s in ('libssl.a', 'libcrypto.a')]
+		for sPath in lSsl:
+			if not os.path.isfile(sPath):
+				print('(setup.py) ERROR: DAS_OPENSSL_DIR=%s has no %s'%(sSslDir, sPath))
+				sys.exit(3)
+		print('(setup.py) Linking OpenSSL statically from %s'%sSslDir)
+		lLibs.remove("ssl")
+		lLibs.remove("crypto")
+		lLibs.append("dl")
+		lExObjs += lSsl
+		lLinkArgs.append('-Wl,--exclude-libs,libssl.a:libcrypto.a')
+		lLicSrc.append( (pjoin(sSslDir, 'LICENSE.txt'), 'openssl.txt') )
+
 	# DAS_BUNDLED_LICENSES, a directory of license texts (*.txt) for libraries
-	# the wheel will contain that this file doesn't link itself: auditwheel
-	# copies libssl and libcrypto into the manylinux wheels.  The manylinux
-	# builds set it, see buildfiles/cibw_before_all.sh.
+	# linked into the extension whose sources aren't part of das2C: the
+	# static expat of the manylinux builds, see buildfiles/cibw_before_all.sh.
 	sBundLic = os.getenv("DAS_BUNDLED_LICENSES")
 	if sBundLic:
 		for s in sorted(os.listdir(sBundLic)):
@@ -417,7 +446,7 @@ else:
 setup(
 	cmdclass={'build_ext':build_ext},
 	name="das3py",
-	version="3.0.8",
+	version="3.0.9",
 	ext_modules=[ext],
 	packages=['das3', 'das3.pycdf'],
 	author="C Piker",

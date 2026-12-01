@@ -35,13 +35,9 @@ The das3/pycdf directory of the package holds the NASA CDF library itself
 (dllcdf.dll on Windows, libcdf.so on Linux, libcdf.dylib on macOS),
 https://cdf.gsfc.nasa.gov, under the terms in LICENSES/cdf.txt.
 
-Every wheel also contains OpenSSL:
+In every wheel _das3 also has OpenSSL linked in:
 
   OpenSSL      https://www.openssl.org        LICENSES/openssl.txt
-
-On Windows and macOS it is linked into _das3.  On Linux it is the copy
-from AlmaLinux 8, the system the wheels are built on, in the das3py.libs
-directory beside das3.
 
 
 Depending on the system
@@ -62,5 +58,4 @@ On Windows das2C also includes:
   dirent.h for Visual Studio by Toni Ronkko   LICENSES/dirent.txt
   wcwidth() by Markus Kuhn                    LICENSES/wcwidth.txt
 
-All of these are unchanged from the sources at the sites above, apart from
-Red Hat's fixes to the OpenSSL in the Linux wheels.
+All of these are unchanged from the sources at the sites above.

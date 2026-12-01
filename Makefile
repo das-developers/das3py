@@ -18,7 +18,7 @@
 # Find a way to get this from the manifest.  Until then the version is
 # also in pyproject.toml, setup.py (python 2 builds) and das3/__init__.py;
 # keep all four in step.
-DAS_PY_VER:=3.0.8
+DAS_PY_VER:=3.0.9
 
 ifeq ($(PY_BIN),)
 PY_BIN=$(shell which python)

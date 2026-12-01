@@ -1,6 +1,6 @@
 [project]
 name = "das3py"
-version = "3.0.8"
+version = "3.0.9"
 # The numpy floor splits at 3.9, the oldest python with a wheel on PyPI.
 # Those wheels are compiled against numpy 2 with NPY_TARGET_VERSION set to
 # 1.19 (see setup.py), so they run on numpy 1.19.3 (the first with 3.9
@@ -77,8 +77,10 @@ archs = ["x86_64"]
 # expat calls getentropy (glibc 2.25), the rest needs only 2.17.
 manylinux-x86_64-image = "manylinux_2_28"
 before-all = "bash {project}/buildfiles/cibw_before_all.sh"
-# DAS_DFT=no: das2C is built without FFTW there (GPL), das3.PSD is NumPy's.
-environment = { DAS_EXPAT_LIB = "/usr/local/lib/libexpat.a", DAS_DFT = "no", DAS_BUNDLED_LICENSES = "/usr/local/share/das3py-licenses" }
+# Matches the das2C build in before-all: no FFTW (GPL), so das3.PSD is
+# NumPy's, and OpenSSL from das2C's source build.  /project is where
+# cibuildwheel puts the source tree in the container.
+environment = { DAS_EXPAT_LIB = "/usr/local/lib/libexpat.a", DAS_DFT = "no", DAS_OPENSSL_DIR = "/project/deps/das2C/deps./openssl", DAS_BUNDLED_LICENSES = "/usr/local/share/das3py-licenses" }
 
 [tool.cibuildwheel.windows]
 # Without this a 64-bit host builds 32-bit wheels as well
