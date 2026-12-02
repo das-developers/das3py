@@ -342,5 +342,8 @@ das2 streams read as before, and will be supported indefinitely.
 Last release of the 2.x line, on PyPI as das2py 2.3.1.  It remains
 installable with `pip install das2py==2.3.1`.
 
+[3.0.9]: https://github.com/das-developers/das3py/compare/v3.0.8...v3.0.9
+[3.0.8]: https://github.com/das-developers/das3py/compare/v3.0.7...v3.0.8
+[3.0.7]: https://github.com/das-developers/das3py/compare/v3.0.6...v3.0.7
 [3.0.6]: https://github.com/das-developers/das3py/compare/v2.3.1...v3.0.6
 [2.3.1]: https://github.com/das-developers/das3py/releases/tag/v2.3.1
