@@ -131,7 +131,7 @@ das3/pycdf/const.py \
 das3/pycdf/LICENSE.md
 
 
-.PHONY: build dist test install clean distclean examples das2C pypi
+.PHONY: build dist test install clean distclean examples das2C pypi release_check
 
 build:dist/$(WHEEL_FILE)
 
@@ -300,6 +300,10 @@ else
 	CIBW=$(CURDIR)/build_$(VDIR)/bin/cibuildwheel ENGINE=$(CONTAINER_ENGINE) \
 	 PYPI_DIRTY=$(PYPI_DIRTY) bash buildfiles/pypi_wheels.sh $(PYPI_DIST)
 endif
+
+# The checks buildfiles/releasing.md asks for that a script can make
+release_check:
+	bash buildfiles/release_check.sh
 
 # clean leaves das2C alone, it doesn't depend on the python in use.
 # distclean removes the bundled das2C's build as well, but not the CDF

@@ -21,15 +21,16 @@ The PyPI packages are pre-built for:
 
 * **Linux** on x86_64, for Python 2.7 and 3.9 through 3.15.  They need
   glibc 2.26 or newer (RHEL 8, Ubuntu 18.04 and later) and pip 20.3 or
-  newer.  The 2.7 package is for UCS-4 builds of Python, as Linux
-  distributions ship; a 2.7 built from source needs
-  `--enable-unicode=ucs4`.
+  newer.  The 2.7 package works with the Python 2.7 that Linux
+  distributions ship.
 
 * **Windows** on 64-bit x86, for Python 3.9 through 3.13.  Nothing else
   has to be installed.
 
 * **macOS** on Apple Silicon (M1 and later), macOS 11 or newer, for
-  Python 3.9 through 3.15.  There is no package for Intel Macs.
+  Python 3.9 through 3.15.  Nothing else has to be installed.  The Python
+  has to be an Apple Silicon one, such as python.org's or Homebrew's; an
+  Intel Python running under Rosetta won't find the package.
 
 If pip is older than 20.3, upgrade it first:
 
@@ -37,9 +38,8 @@ If pip is older than 20.3, upgrade it first:
 python -m pip install -U pip
 ```
 
-On other Linux systems, build from source as described in *Building and
-Installing from Source on Linux* below.  For other systems, see *Windows
-and macOS*.
+On other Linux systems, and on Intel Macs, build from source; see
+*Building from Source* below.
 
 To check the install, run one of the examples.  It needs matplotlib and
 an internet connection:
@@ -238,80 +238,13 @@ python -m pip install --force-reinstall --no-deps das3py
 The old das2py releases stay on PyPI, so scripts that pin `das2py<3` keep
 working.
 
-## Building and Installing from Source on Linux
+## Building from Source
 
-Compilation and installation of das3py is regularly tested on Linux under
-both Python 2 (still) and Python 3. The following packages are required
-to build das3py and all dependencies:
-
-1. Get system software packages.
-   
-   Red Hat Enterprise Linux or compatible (Rocky, Alma)
-   ```bash
-   dnf install git gcc make curl expat-devel fftw-devel openssl-devel python3-devel
-   ```
-   Debian or compatible (Ubuntu)
-   ```bash
-   apt install gcc git make curl libexpat-dev libfftw3-dev libssl-dev python3-dev python3-venv
-   ```
-
-2. Get the source, along with the pegged das2C version.
-   ```bash
-   git clone --recursive https://github.com/das-developers/das3py.git
-   ```
-   das2C is a git submodule in `deps/das2C`, pegged to the das2C release
-   this das3py was written and tested against.  If you cloned without
-   `--recursive` that directory is empty, so fill it with
-   `git submodule update --init`.
-
-3. Build and test sources against a *specific* version of python. The
-   makefile will automatically find python if `PY_BIN` is not defined,
-   but providing an explicit path avoids confusion down the road.  For
-   old Python2 builds, PY_BIN is required, as Python3 will be built by
-   default.
-
-   ```bash
-   cd das3py
-   make PY_BIN=/path/to/python           # See PY_BIN note above
-   make PY_BIN=/path/to/python test      # optional, but recommended
-   make PY_BIN=/path/to/python examples  # optional, needs network access
-   ```
-
-   The first `make` also builds the bundled das2C, which downloads the
-   sources of NASA's CDF library.  To use a CDF you already have, set
-   `CDF_INC` and `CDF_LIB` as das2C's own build notes describe.
-
-   To build against some other das2C, a development checkout for example,
-   build that one yourself and reference it.  das3py does not alter an
-   external das2C build, it just uses it.
-   ```bash
-   make DAS2C=/path/to/das2C PY_BIN=/path/to/python
-   ```
-
-4. Install into your desired python environment.
-   ```bash
-   /path/to/python -m pip install ./dist/das3py-*.whl
-
-   # or
-   
-   make PY_BIN=/path/to/python install
-   ```
-
-The Linux PyPI packages are built in a manylinux container with
-`make pypi`.  The Makefile explains what that needs.
-
-## Windows and macOS
-
-The Windows PyPI packages are built with `buildfiles\win_wheels.bat`.  It
-uses Visual Studio, vcpkg and das2C's nmake makefile, and the comments at
-the top of the file list what it needs.
-
-The macOS PyPI packages are built with cibuildwheel on an Apple Silicon
-Mac, from python.org Pythons.  The `[tool.cibuildwheel.macos]` table in
-`pyproject.toml` has the settings.
-
-If you need das3py on an Intel Mac, or on a system not listed above,
-please ask on the issue tracker.
+Where there is no PyPI package, das3py can be built from source on
+Linux, macOS and Windows.
+[buildfiles/building.md](https://github.com/das-developers/das3py/blob/main/buildfiles/building.md)
+has the steps.  If you'd like a PyPI package for a system not listed
+under *Installing from PyPI*, please ask on the issue tracker.
 
 ## Licenses
 
