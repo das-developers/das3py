@@ -4,7 +4,7 @@ Notable changes to das3py (published as das2py through 3.0.4).  Newest
 release first.  This is a summary, not a full history; `git log` has the
 rest.
 
-## Unreleased
+## [3.0.9] - 2026-12-01
 
 - Built on das2C v3.0.9.
 - A login set with `auth_set()` or `auth_load()` is sent to every URL on that server that asks for its realm; the dataset part is ignored.
