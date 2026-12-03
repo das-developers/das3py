@@ -4,6 +4,10 @@ Notable changes to das3py (published as das2py through 3.0.4).  Newest
 release first.  This is a summary, not a full history; `git log` has the
 rest.
 
+## Unreleased
+
+- Example 13, a Jupyter notebook: lists TRACERS-2 sources, then plots MAG delta-B with ephemeris tick labels.
+
 ## [3.0.9] - 2026-12-01
 
 - Built on das2C v3.0.9.

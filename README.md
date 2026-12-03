@@ -141,6 +141,9 @@ print(dB.ops)           # {'kind': 'vector', 'frame': 'TS2_FAC', 'system': 'cart
     `numpy.linalg.norm(dB.array, axis=1)`.
   * [Example 12](https://raw.githubusercontent.com/das-developers/das3py/main/examples/ex12_tracers_mag_delta.py)
     plots the three components.
+  * [Example 13](https://github.com/das-developers/das3py/blob/main/examples/ex13_tracers_mag_ephem.ipynb),
+    a Jupyter notebook, lists the TRACERS-2 data sources and makes the same
+    plot with the spacecraft location under the time axis.
 
 ## Anaconda Package
 
