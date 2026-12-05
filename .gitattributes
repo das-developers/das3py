@@ -1,0 +1,12 @@
+# Git never converts line endings in this repository, on any platform, no
+# matter what a user's core.autocrlf is set to.  The same rule as das2C's.
+#
+# das streams in test/ (*.d2s, *.d2t, *.d3t, ...) carry header byte counts
+# such as |Sx||1153|, so a CR added to each line invalidates the stream and
+# the parser stops with "unclosed token".  GitHub's Windows runners check
+# out with core.autocrlf=true, which did exactly that.  Files stored with
+# CRLF, such as the .bat scripts that cmd.exe expects, keep it.
+#
+# -text only turns off conversion; git still treats files as text for diff
+# and merge.
+* -text
