@@ -53,8 +53,7 @@ build-backend = "setuptools.build_meta"
 # Wheels for PyPI: Linux x86_64, Windows x64 and macOS arm64.  Skipped for
 # now: macOS x86_64, musllinux (Alpine, before-all is written for dnf) and
 # the free-threaded builds (_das3 has not been checked for running without
-# the GIL).  Windows stops at 3.13: newer pythons have not been tried with
-# the Visual Studio 2019 compiler these are built with.
+# the GIL).
 #
 # Linux, locally: CIBW_CONTAINER_ENGINE=podman cibuildwheel --platform linux
 # from a clean copy of the tree, since the whole directory is copied into
@@ -64,7 +63,7 @@ build-backend = "setuptools.build_meta"
 #
 # macOS: cibuildwheel --platform macos, from python.org Pythons.
 [tool.cibuildwheel]
-build = ["cp3*-manylinux_x86_64", "cp3{9,10,11,12,13}-win_amd64", "cp3*-macosx_arm64"]
+build = ["cp3*-manylinux_x86_64", "cp3*-win_amd64", "cp3*-macosx_arm64"]
 skip = "cp3*t-*"
 # das3/ rides along for CheckPortable, which reads it as source
 test-sources = ["test", "das3"]

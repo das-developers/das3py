@@ -1,0 +1,51 @@
+# Build the macOS arm64 wheels with cibuildwheel, test each one, and keep
+# them as a downloadable artifact.  Nothing is uploaded to PyPI.  The
+# settings are pyproject.toml's [tool.cibuildwheel.macos] table: before-all
+# builds das2C with OpenSSL from source for macOS 11, and delocate checks
+# the architecture.  cibuildwheel installs the python.org Pythons itself,
+# which it does only on a CI machine.
+#
+# The runner is pinned to an OS version, not -latest, so the build changes
+# only when this file does.  It is Apple Silicon; there are no x86_64
+# wheels yet (see pyproject.toml).
+
+name: macOS
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  wheels:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+
+      - name: Install cibuildwheel
+        run: python -m pip install "cibuildwheel>=4.3.5,<5"
+
+      - name: Build and test
+        run: python -m cibuildwheel --platform macos --output-dir dist/wheels
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: das3py-wheels-macos-arm64
+          path: dist/wheels/*.whl
+          if-no-files-found: error

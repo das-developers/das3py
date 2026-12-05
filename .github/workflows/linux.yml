@@ -1,0 +1,64 @@
+# Build the Linux x86_64 wheels for Python 3 with cibuildwheel, test each
+# one, and keep them as a downloadable artifact.  Nothing is uploaded to
+# PyPI.  The settings are pyproject.toml's [tool.cibuildwheel] table, the
+# same ones 'make pypi' uses: manylinux_2_28 image, before-all builds a
+# static expat and das2C (OpenSSL from source) once per run, and
+# test/wheel_tests.sh runs against every wheel, TestCatalog included.
+#
+# The Python 2.7 wheel is linux_py27.yml.  It is a separate file, not a
+# job here, so that it gets its own status badge.
+#
+# cibuildwheel runs on the host and starts the container itself with the
+# runner's docker.  The checkout is clean, so unlike pypi_wheels.sh there
+# is no stage directory.
+#
+# Nothing is cached.  before-all runs inside the container, out of reach
+# of actions/cache, and its downloads (expat, OpenSSL, CDF) are what keep
+# the pinned URLs and checksums honest.
+
+name: Linux
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+# A newer push to a pull request makes the older run moot.  Runs on main
+# are left to finish, each commit there gets its own result.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  wheels:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      # Only runs cibuildwheel; the Pythons the wheels are for come from
+      # the manylinux image.
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+
+      # Same version range as the Makefile's cibuildwheel, so CI and
+      # 'make pypi' move together
+      - name: Install cibuildwheel
+        run: python -m pip install "cibuildwheel>=4.3.5,<5"
+
+      - name: Build and test
+        run: python -m cibuildwheel --platform linux --output-dir dist/wheels
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: das3py-wheels-linux-x86_64
+          path: dist/wheels/*.whl
+          if-no-files-found: error
