@@ -1,0 +1,114 @@
+# Build the Windows x64 wheels, test each one, and keep them as a
+# downloadable artifact.  Nothing is uploaded to PyPI.  This runs
+# buildfiles\win_wheels.bat, the same script used on a desk: it builds
+# das2C's static library with nmake, then runs cibuildwheel with
+# pyproject.toml's settings.
+#
+# das2C's dependencies come from vcpkg, built from source.  That is most of
+# the run time, so vcpkg's binary cache is kept between runs, the same way
+# das2C's own windows.yml does it.  The CDF download is cached too.
+#
+# The runner is pinned to an OS version, not -latest, so the compiler
+# changes only when this file does.
+
+name: Windows
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  wheels:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      # Restore and save are separate steps, not actions/cache, which saves
+      # only when the whole job succeeds: a failed wheel test would throw
+      # away a vcpkg build that took most of the run.  See the save steps.
+      #
+      # The key carries vcpkg.json's hash: a dependency change saves a new
+      # cache, while the prefix still restores the old packages for vcpkg
+      # to reuse.
+      - name: Restore vcpkg package cache
+        id: vcpkg-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/vcpkg-cache
+          key: vcpkg-${{ runner.os }}-static-md-${{ hashFiles('deps/das2C/vcpkg.json') }}
+          restore-keys: vcpkg-${{ runner.os }}-
+
+      # Bump the key when LOC_CDF_URL in das2C's windows.mak changes.
+      # build.windows is git-ignored in das2C, so win_wheels.bat's check for
+      # a dirty submodule doesn't see it.
+      - name: Restore CDF download
+        id: cdf-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: deps/das2C/build.windows/cdf
+          key: cdf391-windows-v1
+
+      # A full clone at the baseline in das2C's vcpkg.json; vcpkg reads
+      # package versions from the git history.
+      - name: Get vcpkg
+        shell: pwsh
+        run: |
+          $baseline = (Get-Content deps/das2C/vcpkg.json -Raw | ConvertFrom-Json).'builtin-baseline'
+          $root = "$env:RUNNER_TEMP\vcpkg"
+          git clone https://github.com/microsoft/vcpkg $root
+          git -C $root checkout $baseline
+          & "$root\bootstrap-vcpkg.bat" -disableMetrics
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\vcpkg-cache" | Out-Null
+          "VCPKG_ROOT=$root" >> $env:GITHUB_ENV
+          "VCPKG_DEFAULT_BINARY_CACHE=$env:RUNNER_TEMP\vcpkg-cache" >> $env:GITHUB_ENV
+
+      # Runs cibuildwheel, not the wheels; cibuildwheel fetches the
+      # Pythons the wheels are for.  win_wheels.bat refuses the Microsoft
+      # Store python, which this is not.
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+
+      # win_wheels.bat finds Visual Studio itself and calls vcvars64.bat,
+      # and runs the tests with Git for Windows' bash.
+      - name: Build and test
+        shell: cmd
+        env:
+          PY_BIN: python
+        run: buildfiles\win_wheels.bat dist\wheels
+
+      # Saved even when the build or a test failed.  vcpkg's binary cache
+      # holds one zip per package it finished, so a partial cache is still
+      # good.  An exact key hit means nothing new to save.
+      - name: Save vcpkg package cache
+        if: always() && steps.vcpkg-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/vcpkg-cache
+          key: ${{ steps.vcpkg-cache.outputs.cache-primary-key }}
+
+      - name: Save CDF download
+        if: always() && steps.cdf-cache.outputs.cache-hit != 'true' && hashFiles('deps/das2C/build.windows/cdf/**') != ''
+        uses: actions/cache/save@v6
+        with:
+          path: deps/das2C/build.windows/cdf
+          key: ${{ steps.cdf-cache.outputs.cache-primary-key }}
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: das3py-wheels-windows-x64
+          path: dist/wheels/*.whl
+          if-no-files-found: error

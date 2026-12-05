@@ -1,4 +1,10 @@
 # das3py
+
+[![Linux](https://github.com/das-developers/das3py/actions/workflows/linux.yml/badge.svg?branch=main)](https://github.com/das-developers/das3py/actions/workflows/linux.yml)
+[![Linux Python 2.7](https://github.com/das-developers/das3py/actions/workflows/linux_py27.yml/badge.svg?branch=main)](https://github.com/das-developers/das3py/actions/workflows/linux_py27.yml)
+[![macOS](https://github.com/das-developers/das3py/actions/workflows/macos.yml/badge.svg?branch=main)](https://github.com/das-developers/das3py/actions/workflows/macos.yml)
+[![Windows](https://github.com/das-developers/das3py/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/das-developers/das3py/actions/workflows/windows.yml)
+
 Das servers typically provide data relevant to space plasma and magnetospheric
 physics research. To retrieve data, an HTTP GET request is posted to a das
 server by a client program and a self-describing stream of data values covering

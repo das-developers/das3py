@@ -1,5 +1,5 @@
 @echo off
-rem Builds the Windows wheels that go to PyPI, CPython 3.9 to 3.13 for x64.
+rem Builds the Windows wheels that go to PyPI, CPython 3.9 and up for x64.
 rem The counterpart of pypi_wheels.sh, which builds the Linux ones.
 rem
 rem   buildfiles\win_wheels.bat [OUT_DIR]       OUT_DIR defaults to dist\pypi

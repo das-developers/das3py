@@ -11,7 +11,9 @@
 # sys.path, not the current one.
 #
 # TestCatalog needs das2.org; a failure there fails the run, on purpose
-# (das3py is a catalog client).
+# (das3py is a catalog client).  DAS_TEST_NET=no skips it.  cibuildwheel
+# sets that for all but one wheel per platform (see pyproject.toml), so a
+# CI run walks the live catalog three times, not once per wheel.
 #
 # PY selects the interpreter, default the python on PATH, which in
 # cibuildwheel's test step is the test venv's.  das_verify and das_cdfinfo
@@ -31,7 +33,13 @@ import das3, _das3
 print("das3  %s\n_das3 %s" % (das3.__file__, _das3.__file__))
 '
 
-for t in CheckPortable TestCatalog TestDasTime TestSortMinimal TestRead \
+NET_TESTS=TestCatalog
+if [ "$DAS_TEST_NET" = "no" ]; then
+	echo "DAS_TEST_NET=no, skipping $NET_TESTS"
+	NET_TESTS=
+fi
+
+for t in CheckPortable $NET_TESTS TestDasTime TestSortMinimal TestRead \
 	TestComposite TestSource TestPkt TestProps TestQuantity TestPsd TestAuth
 do
 	"$PY" test/$t.py

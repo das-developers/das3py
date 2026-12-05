@@ -1,0 +1,58 @@
+# Build the Python 2.7 (cp27mu) Linux wheel, test it, and keep it as a
+# downloadable artifact.  Nothing is uploaded to PyPI.  cibuildwheel
+# dropped 2.7, so this runs buildfiles/build_cp27mu.sh in the
+# manylinux_2_28 image directly, the second half of 'make pypi'.  It
+# covers the 2.7 run that a commit to main needs.
+#
+# No Python 2 is compiled here.  build_cp27mu.sh uses EL8's own python2
+# rpm, a UCS-4 build, which is the ABI the wheel is tagged for, and
+# installing it takes seconds.  The expensive part is before-all
+# (OpenSSL from source), the same as in linux.yml.
+#
+# The image tag is not pinned, the same as pypi_wheels.sh.  cibuildwheel
+# pins a dated tag of the same image in each of its releases, so the two
+# Linux builds can briefly differ by an image update.
+
+name: Linux Python 2.7
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  wheel:
+    runs-on: ubuntu-24.04
+    env:
+      IMAGE: quay.io/pypa/manylinux_2_28_x86_64
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      # The checkout is mounted, not copied: build_cp27mu.sh builds das2C in
+      # deps/das2C as root, which is fine on a runner that is thrown away.
+      # JOBS: the script defaults to half the processors so that a local
+      # build leaves the machine usable, which doesn't matter here.
+      - name: Build and test
+        run: |
+          mkdir -p dist/wheels
+          docker run --rm -e JOBS="$(nproc)" \
+            -v "$PWD":/project -v "$PWD/dist/wheels":/output \
+            "$IMAGE" bash /project/buildfiles/build_cp27mu.sh
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: das3py-wheels-linux-x86_64-py27
+          path: dist/wheels/*.whl
+          if-no-files-found: error

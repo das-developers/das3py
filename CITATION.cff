@@ -1,0 +1,54 @@
+cff-version: 1.2.0
+message: "If you use das3py in your work, please cite it as below."
+title: "das3py"
+type: software
+abstract: >-
+  das3py is an efficient space physics data client for Python.  It reads
+  das2 and das3 streams from das servers, the self-describing data streams
+  used to serve space plasma physics data from planetary and heliophysics
+  missions, and ground-based low-frequency radio astronomy data, over HTTP.
+  It parses them with a C extension built on das2C and stores the values as
+  NumPy arrays without extra copies or conversions.  It was published as
+  das2py through version 3.0.4.
+
+  Since September 2026, most new code, tests and documentation in das3py
+  were drafted by AI models (Anthropic Claude) at the direction of C. Piker,
+  who set the design and interfaces, reviewed every change, directed
+  revisions, edited the result, and is responsible for all of it.  The
+  model and version are recorded per commit in Developed-with: git
+  trailers.
+# Order is citation order.  CFF has no contributor slot; contributors are
+# listed only in .zenodo.json.
+authors:
+  - family-names: Piker
+    given-names: Chris
+    affiliation: "University of Iowa"
+    orcid: "https://orcid.org/0000-0002-0075-4705"
+  - family-names: West
+    given-names: Ed
+    affiliation: "University of Iowa"
+repository-code: "https://github.com/das-developers/das3py"
+url: "https://das2.org"
+# Single SPDX identifier: a CFF license list means "any one of these".
+# The repository's own code is MIT.  The PyPI wheels also contain
+# das2C (LGPL-2.1-only) and others, listed in THIRD-PARTY.txt.
+license: MIT
+keywords:
+  - das2
+  - das3
+  - Python
+  - NumPy
+  - planetary science
+  - heliophysics
+  - space physics
+  - radio astronomy
+  - magnetosphere
+  - data streams
+  - data access
+# Zenodo NOTE: while .zenodo.json exists, Zenodo ignores this file and takes
+# its record metadata from .zenodo.json alone.  This file still drives
+# GitHub's "Cite this repository" button, so keep the two in step.  Zenodo
+# takes the version from the release tag.
+# version: 3.0.9
+# date-released: YYYY-MM-DD
+# doi: 10.5281/zenodo.NNNNNNN
