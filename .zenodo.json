@@ -1,0 +1,38 @@
+{
+	"upload_type": "software",
+	"title": "das3py",
+	"description": "das3py is an efficient space physics data client for Python.  It reads das2 and das3 streams from das servers, the self-describing data streams used to serve space plasma and magnetospheric physics data over HTTP, parsing them with a C extension built on das2C and storing the values as NumPy arrays without extra copies or conversions.  It was published as das2py through version 3.0.4.",
+	"creators": [
+		{
+			"name": "Piker, Chris",
+			"affiliation": "University of Iowa",
+			"orcid": "0000-0002-0075-4705"
+		}
+	],
+	"contributors": [
+		{
+			"name": "Roy J. Carver Charitable Trust",
+			"type": "Sponsor"
+		}
+	],
+	"license": "MIT",
+	"keywords": [
+		"das2",
+		"das3",
+		"Python",
+		"NumPy",
+		"heliophysics",
+		"space physics",
+		"magnetosphere",
+		"data streams",
+		"data access"
+	],
+	"notes": "TODO: funding and support statement.  For example: Server hardware hosting das services at the University of Iowa was donated by the Roy J. Carver Charitable Trust.  Development was supported by NASA through the ... missions.",
+	"related_identifiers": [
+		{
+			"identifier": "https://das2.org",
+			"relation": "isDocumentedBy",
+			"resource_type": "publication-softwaredocumentation"
+		}
+	]
+}
