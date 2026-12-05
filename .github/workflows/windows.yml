@@ -36,11 +36,16 @@ jobs:
         with:
           submodules: true
 
-      # An exact key hit restores but does not save, so the key carries
-      # vcpkg.json's hash: a dependency change saves a new cache, while the
-      # prefix still restores the old packages for vcpkg to reuse.
+      # Restore and save are separate steps, not actions/cache, which saves
+      # only when the whole job succeeds: a failed wheel test would throw
+      # away a vcpkg build that took most of the run.  See the save steps.
+      #
+      # The key carries vcpkg.json's hash: a dependency change saves a new
+      # cache, while the prefix still restores the old packages for vcpkg
+      # to reuse.
       - name: Restore vcpkg package cache
-        uses: actions/cache@v6
+        id: vcpkg-cache
+        uses: actions/cache/restore@v6
         with:
           path: ${{ runner.temp }}/vcpkg-cache
           key: vcpkg-${{ runner.os }}-static-md-${{ hashFiles('deps/das2C/vcpkg.json') }}
@@ -50,7 +55,8 @@ jobs:
       # build.windows is git-ignored in das2C, so win_wheels.bat's check for
       # a dirty submodule doesn't see it.
       - name: Restore CDF download
-        uses: actions/cache@v6
+        id: cdf-cache
+        uses: actions/cache/restore@v6
         with:
           path: deps/das2C/build.windows/cdf
           key: cdf391-windows-v1
@@ -83,6 +89,23 @@ jobs:
         env:
           PY_BIN: python
         run: buildfiles\win_wheels.bat dist\wheels
+
+      # Saved even when the build or a test failed.  vcpkg's binary cache
+      # holds one zip per package it finished, so a partial cache is still
+      # good.  An exact key hit means nothing new to save.
+      - name: Save vcpkg package cache
+        if: always() && steps.vcpkg-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/vcpkg-cache
+          key: ${{ steps.vcpkg-cache.outputs.cache-primary-key }}
+
+      - name: Save CDF download
+        if: always() && steps.cdf-cache.outputs.cache-hit != 'true' && hashFiles('deps/das2C/build.windows/cdf/**') != ''
+        uses: actions/cache/save@v6
+        with:
+          path: deps/das2C/build.windows/cdf
+          key: ${{ steps.cdf-cache.outputs.cache-primary-key }}
 
       - uses: actions/upload-artifact@v7
         with:

@@ -68,6 +68,21 @@ skip = "cp3*t-*"
 # das3/ rides along for CheckPortable, which reads it as source
 test-sources = ["test", "das3"]
 test-command = "bash test/wheel_tests.sh"
+# The live catalog test (TestCatalog) runs for one wheel per platform, the
+# overrides below; one walk of das2.org per platform's network code is
+# enough.  The Linux one is the cp27mu wheel, which build_cp27mu.sh tests
+# outside cibuildwheel; the Python 3 Linux wheels link the same das2C and
+# OpenSSL.  The pythons are the oldest and newest built, so bump cp315
+# when a newer one is added.
+test-environment = { DAS_TEST_NET = "no" }
+
+[[tool.cibuildwheel.overrides]]
+select = "cp39-macosx_arm64"
+test-environment = { DAS_TEST_NET = "yes" }
+
+[[tool.cibuildwheel.overrides]]
+select = "cp315-win_amd64"
+test-environment = { DAS_TEST_NET = "yes" }
 
 [tool.cibuildwheel.linux]
 archs = ["x86_64"]

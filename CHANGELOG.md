@@ -7,6 +7,7 @@ rest.
 ## Unreleased
 
 - Example 13, a Jupyter notebook: lists TRACERS-2 sources, then plots MAG delta-B with ephemeris tick labels.
+- Windows wheels for Python 3.14 and 3.15.
 
 ## [3.0.9] - 2026-12-01
 
