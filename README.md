@@ -5,6 +5,8 @@
 [![macOS](https://github.com/das-developers/das3py/actions/workflows/macos.yml/badge.svg?branch=main)](https://github.com/das-developers/das3py/actions/workflows/macos.yml)
 [![Windows](https://github.com/das-developers/das3py/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/das-developers/das3py/actions/workflows/windows.yml)
 
+[![DOI](https://zenodo.org/badge/github/222171400.svg)](https://doi.org/10.5281/zenodo.15815413)
+
 Das servers typically provide data relevant to space plasma and magnetospheric
 physics research. To retrieve data, an HTTP GET request is posted to a das
 server by a client program and a self-describing stream of data values covering
