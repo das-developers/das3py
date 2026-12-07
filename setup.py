@@ -446,7 +446,7 @@ else:
 setup(
 	cmdclass={'build_ext':build_ext},
 	name="das3py",
-	version="3.0.9",
+	version="3.0.10",
 	ext_modules=[ext],
 	packages=['das3', 'das3.pycdf'],
 	author="C Piker",

@@ -4,10 +4,19 @@ Notable changes to das3py (published as das2py through 3.0.4).  Newest
 release first.  This is a summary, not a full history; `git log` has the
 rest.
 
-## Unreleased
+## [3.0.10] - 2026-12-06
+
+- Built on das2C v3.0.10: faster time string parsing that is safe across threads, and units with parenthesized groups such as `(V/m)^2/Hz`.
+
+- `das-basic-stream-v2.2.xsd` escapes the `-` in its property name pattern; strict validators rejected the whole schema.
+
+- Windows wheels for Python 3.14 and 3.15.
 
 - Example 13, a Jupyter notebook: lists TRACERS-2 sources, then plots MAG delta-B with ephemeris tick labels.
-- Windows wheels for Python 3.14 and 3.15.
+
+- `CITATION.cff` and `.zenodo.json`: releases are archived on Zenodo with a DOI.
+
+- GitHub Actions build and test the wheels for Linux, Linux Python 2.7, macOS and Windows.  `DAS_TEST_NET=no` skips the live catalog test in `test/wheel_tests.sh`.
 
 ## [3.0.9] - 2026-12-01
 
@@ -347,6 +356,7 @@ das2 streams read as before, and will be supported indefinitely.
 Last release of the 2.x line, on PyPI as das2py 2.3.1.  It remains
 installable with `pip install das2py==2.3.1`.
 
+[3.0.10]: https://github.com/das-developers/das3py/compare/v3.0.9...v3.0.10
 [3.0.9]: https://github.com/das-developers/das3py/compare/v3.0.8...v3.0.9
 [3.0.8]: https://github.com/das-developers/das3py/compare/v3.0.7...v3.0.8
 [3.0.7]: https://github.com/das-developers/das3py/compare/v3.0.6...v3.0.7
